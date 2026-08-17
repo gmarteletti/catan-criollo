@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catán Criollo — Colonos de la Argentina</title>
+<style>
+:root{
+  --bg:#0a1420; --bg2:#0e1c2c; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.10); --txt:#e8f0f7; --dim:#9fb3c4; --cel:#5cb8e8; --cel2:#8fd4ff;
+  --gold:#e8c15a; --ok:#5fce8a; --bad:#e86a5a;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",sans-serif;
+  background:radial-gradient(1200px 800px at 70% -10%, #12293e 0%, var(--bg) 55%) fixed, var(--bg);
+  color:var(--txt); overflow:hidden;
+}
+button{font:inherit; color:inherit; cursor:pointer; border:none; background:none}
+button:disabled{opacity:.35; cursor:not-allowed}
+
+/* ===== Layout ===== */
+#app{display:flex; flex-direction:column; height:100vh}
+header{
+  display:flex; align-items:center; gap:14px; padding:10px 18px;
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+  border-bottom:1px solid var(--line); z-index:5;
+}
+#logo{display:flex; align-items:baseline; gap:10px}
+#logo h1{font-size:19px; letter-spacing:.5px; font-weight:800;
+  background:linear-gradient(90deg,#8fd4ff,#e8c15a); -webkit-background-clip:text; background-clip:text; color:transparent}
+#logo span{font-size:11.5px; color:var(--dim); letter-spacing:.3px}
+header .spacer{flex:1}
+.hbtn{
+  padding:7px 13px; border-radius:10px; font-size:13px; font-weight:600;
+  background:var(--panel2); border:1px solid var(--line); transition:.15s;
+}
+.hbtn:hover{background:rgba(255,255,255,.14)}
+#main{flex:1; display:flex; min-height:0}
+#boardWrap{flex:1; position:relative; min-width:0; display:flex; align-items:center; justify-content:center; padding:8px}
+#board{width:100%; height:100%; max-height:calc(100vh - 60px)}
+#side{
+  width:378px; min-width:378px; display:flex; flex-direction:column; gap:10px; padding:12px;
+  overflow-y:auto; border-left:1px solid var(--line); background:rgba(0,0,0,.18);
+}
+@media (max-width:900px){
+  body{overflow:auto} #app{height:auto} #main{flex-direction:column}
+  #board{max-height:70vh} #side{width:100%; min-width:0; border-left:none}
+}
+
+/* ===== Cards / panels ===== */
+.card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:13px 14px}
+.card h3{font-size:11px; text-transform:uppercase; letter-spacing:1.4px; color:var(--dim); margin-bottom:9px; font-weight:700}
+
+/* Turn card */
+#turnHead{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+#turnDot{width:16px; height:16px; border-radius:50%; box-shadow:0 0 12px 2px currentColor}
+#turnName{font-size:18px; font-weight:800}
+#turnPts{margin-left:auto; font-size:13px; color:var(--gold); font-weight:700}
+#banner{
+  font-size:13px; line-height:1.45; padding:9px 11px; border-radius:11px; margin-bottom:10px;
+  background:rgba(92,184,232,.10); border:1px solid rgba(92,184,232,.3); color:var(--cel2);
+}
+#banner.warn{background:rgba(232,193,90,.10); border-color:rgba(232,193,90,.4); color:var(--gold)}
+#diceRow{display:flex; align-items:center; gap:10px}
+.die{
+  width:46px; height:46px; border-radius:11px; background:#f4f0e6; color:#1a2430;
+  display:flex; align-items:center; justify-content:center; font-size:34px; line-height:1;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), 0 3px 10px rgba(0,0,0,.35);
+}
+.die.rolling{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) translateY(-4px)}50%{transform:rotate(10deg)}75%{transform:rotate(-7deg) translateY(-2px)}}
+#diceSum{font-size:15px; color:var(--dim); font-weight:700}
+.big{
+  flex:1; padding:11px 12px; border-radius:12px; font-weight:800; font-size:14px; letter-spacing:.3px;
+  background:linear-gradient(135deg,#2d7fb8,#1d5e8f); box-shadow:0 4px 14px rgba(45,127,184,.35);
+  transition:.15s;
+}
+.big:hover:not(:disabled){filter:brightness(1.15)}
+.big.gold{background:linear-gradient(135deg,#c99f35,#8f6d1c); box-shadow:0 4px 14px rgba(201,159,53,.3)}
+#turnBtns{display:flex; gap:8px; margin-top:10px}
+
+/* Hand */
+#handRes{display:flex; gap:7px; flex-wrap:wrap}
+.resChip{
+  display:flex; flex-direction:column; align-items:center; gap:2px; min-width:56px; padding:8px 6px 6px;
+  border-radius:12px; border:1px solid var(--line); background:rgba(0,0,0,.22); position:relative;
+}
+.resChip .e{font-size:21px; line-height:1}
+.resChip .n{font-size:16px; font-weight:800}
+.resChip .l{font-size:9.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.6px}
+.resChip::before{content:""; position:absolute; inset:0 0 auto 0; height:3px; border-radius:12px 12px 0 0; background:var(--rc)}
+#devList{display:flex; flex-direction:column; gap:6px; margin-top:9px}
+.devItem{
+  display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:11px;
+  background:rgba(232,193,90,.07); border:1px solid rgba(232,193,90,.25); font-size:13px;
+}
+.devItem .nm{font-weight:700}
+.devItem .ds{font-size:11px; color:var(--dim)}
+.devItem button{
+  margin-left:auto; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:700;
+  background:rgba(232,193,90,.18); border:1px solid rgba(232,193,90,.4); color:var(--gold); white-space:nowrap;
+}
+
+/* Build buttons */
+#buildGrid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.bbtn{
+  display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:9px 11px;
+  border-radius:12px; background:var(--panel2); border:1px solid var(--line); transition:.15s; text-align:left;
+}
+.bbtn:hover:not(:disabled){background:rgba(255,255,255,.13)}
+.bbtn.active{outline:2px solid var(--cel); background:rgba(92,184,232,.14)}
+.bbtn .t{font-size:13px; font-weight:800}
+.bbtn .c{font-size:12px; letter-spacing:1px}
+#tradeRow{display:flex; gap:8px; margin-top:8px}
+#tradeRow .bbtn{flex:1; align-items:center}
+
+/* Players */
+.pRow{display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:11px; font-size:13px}
+.pRow.cur{background:rgba(92,184,232,.10); border:1px solid rgba(92,184,232,.25)}
+.pDot{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 8px 1px currentColor}
+.pName{font-weight:700; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pStat{color:var(--dim); font-size:12px; white-space:nowrap}
+.pPts{font-weight:800; color:var(--gold); min-width:38px; text-align:right}
+
+/* Log */
+#log{display:flex; flex-direction:column; gap:4px; max-height:170px; overflow-y:auto; font-size:12.3px; color:var(--dim); line-height:1.4}
+#log b{color:var(--txt)}
+#log .lg{padding:3px 7px; border-left:2px solid rgba(255,255,255,.12); border-radius:0 6px 6px 0}
+#log .lg:first-child{background:rgba(255,255,255,.05); color:var(--txt)}
+
+/* ===== Overlays & modals ===== */
+.overlay{
+  position:fixed; inset:0; background:rgba(4,10,18,.78); backdrop-filter:blur(7px);
+  display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;
+  animation:fadeIn .18s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:linear-gradient(180deg,#14263a,#0e1c2c); border:1px solid rgba(255,255,255,.14);
+  border-radius:20px; padding:22px; max-width:520px; width:100%; max-height:88vh; overflow-y:auto;
+  box-shadow:0 24px 70px rgba(0,0,0,.6); animation:pop .22s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes pop{from{transform:scale(.92); opacity:0}to{transform:scale(1); opacity:1}}
+.modal h2{font-size:18px; margin-bottom:6px}
+.modal .sub{font-size:13px; color:var(--dim); margin-bottom:14px; line-height:1.5}
+.mrow{display:flex; gap:8px; margin-top:14px}
+.mrow .big{font-size:13.5px}
+.big.ghost{background:var(--panel2); box-shadow:none; border:1px solid var(--line)}
+.big.red{background:linear-gradient(135deg,#c05040,#8f3427); box-shadow:0 4px 14px rgba(192,80,64,.3)}
+
+/* pick chips in modals */
+.pick{display:flex; gap:8px; flex-wrap:wrap}
+.pick .resChip{cursor:pointer; transition:.12s; min-width:60px}
+.pick .resChip:hover{transform:translateY(-2px); background:rgba(255,255,255,.08)}
+.pick .resChip.sel{outline:2px solid var(--cel); background:rgba(92,184,232,.15)}
+.pick .resChip.dis{opacity:.3; pointer-events:none}
+.stepRow{display:flex; align-items:center; gap:8px; padding:6px 0}
+.stepRow .e{font-size:20px; width:26px; text-align:center}
+.stepRow .l{flex:1; font-size:13px}
+.stepRow button{
+  width:28px; height:28px; border-radius:8px; background:var(--panel2); border:1px solid var(--line);
+  font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+.stepRow .v{width:26px; text-align:center; font-weight:800; font-size:15px}
+.pbtns{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+.pbtn{
+  padding:9px 14px; border-radius:11px; font-weight:700; font-size:13px;
+  background:var(--panel2); border:1px solid var(--line);
+}
+.pbtn:hover{background:rgba(255,255,255,.13)}
+.pbtn .pd{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px}
+
+/* Handoff */
+#handoff{flex-direction:column; gap:18px; cursor:pointer; text-align:center}
+#handoff .ic{font-size:54px; animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+#handoff h2{font-size:26px}
+#handoff p{color:var(--dim); font-size:14px}
+#handoff .tapp{margin-top:6px; font-size:13px; color:var(--cel2); border:1px solid rgba(92,184,232,.35); padding:9px 22px; border-radius:999px}
+
+/* Lobby */
+#lobby{align-items:center; justify-content:center; background:radial-gradient(900px 600px at 50% 20%, #14304a 0%, #081220 70%)}
+#lobbyBox{max-width:560px; width:100%; text-align:center}
+#lobbyBox .flag{font-size:44px; margin-bottom:6px}
+#lobbyBox h1{
+  font-size:34px; font-weight:900; letter-spacing:1px;
+  background:linear-gradient(90deg,#8fd4ff 20%,#f2d98a 80%); -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+#lobbyBox .tag{color:var(--dim); font-size:14px; margin:6px 0 20px}
+#npSel{display:flex; gap:10px; justify-content:center; margin-bottom:16px}
+#npSel button{
+  padding:10px 20px; border-radius:12px; font-weight:800; font-size:15px;
+  background:var(--panel2); border:1px solid var(--line);
+}
+#npSel button.sel{outline:2px solid var(--cel); background:rgba(92,184,232,.15)}
+#nameGrid{display:flex; flex-direction:column; gap:9px; margin-bottom:20px}
+.nameRow{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:9px 12px}
+.nameRow .pd{width:15px; height:15px; border-radius:50%; flex:none; box-shadow:0 0 10px 1px currentColor}
+.nameRow input{
+  flex:1; background:none; border:none; outline:none; color:var(--txt); font:inherit; font-weight:700; font-size:15px;
+}
+.nameRow .cn{font-size:11.5px; color:var(--dim); width:64px; text-align:right}
+.botTg{
+  padding:6px 10px; border-radius:9px; font-size:12px; font-weight:700; white-space:nowrap;
+  background:var(--panel2); border:1px solid var(--line);
+}
+.botTg.on{background:rgba(232,193,90,.15); border-color:rgba(232,193,90,.45); color:var(--gold)}
+#startBtn{width:100%; padding:14px; font-size:16px}
+
+/* Victory */
+#winBox{text-align:center; position:relative; overflow:hidden}
+#winBox .cup{font-size:60px}
+#winBox h2{font-size:28px; margin:8px 0 4px}
+#winBox .bd{font-size:14px; color:var(--dim); margin-bottom:16px; line-height:1.6}
+.confetti{position:absolute; top:-12px; font-size:16px; animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg); opacity:.2}}
+
+/* SVG board */
+.hexP{stroke:#081420; stroke-width:2.2; transition:filter .15s}
+.hexP.dim{filter:brightness(.55) saturate(.6)}
+.hexTarget{cursor:pointer}
+.hexTarget:hover .hexP{filter:brightness(1.25)}
+.numTok{pointer-events:none}
+.vhl{fill:rgba(255,255,255,.85); stroke:#2d7fb8; stroke-width:3; cursor:pointer; animation:pulse 1.1s ease-in-out infinite}
+.vhl:hover{fill:#8fd4ff}
+.ehl{stroke:rgba(255,255,255,.85); stroke-width:9; stroke-linecap:round; cursor:pointer; animation:pulse 1.1s ease-in-out infinite}
+.ehl:hover{stroke:#8fd4ff}
+@keyframes pulse{0%,100%{opacity:.95}50%{opacity:.45}}
+.roadL{stroke-linecap:round; stroke-width:8.5; filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.roadOutline{stroke:#0a1420; stroke-linecap:round; stroke-width:12}
+.bld{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.seqTok{cursor:default}
+#oceanLbl{fill:rgba(160,200,230,.16); font-size:15px; font-style:italic; letter-spacing:3px}
+.hexName{fill:rgba(8,20,32,.62); font-size:8.2px; font-weight:700; text-anchor:middle; pointer-events:none; letter-spacing:.2px}
+.hexEmoji{text-anchor:middle; pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="logo"><h1>🇦🇷 CATÁN CRIOLLO</h1><span>Colonos de la Argentina</span></div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="privBtn" onclick="togglePriv()" title="Ocultar cartas entre turnos">🙈 Modo privado: ON</button>
+    <button class="hbtn" onclick="showHelp()">📖 Reglas</button>
+    <button class="hbtn" onclick="confirmNew()">🔄 Nueva partida</button>
+  </header>
+  <div id="main">
+    <div id="boardWrap"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="side">
+      <div class="card" id="turnCard">
+        <div id="turnHead"><div id="turnDot"></div><div id="turnName">—</div><div id="turnPts"></div></div>
+        <div id="banner">…</div>
+        <div id="diceRow">
+          <div class="die" id="d1">?</div><div class="die" id="d2">?</div>
+          <div id="diceSum"></div>
+          <button class="big" id="rollBtn" onclick="rollDice()">🎲 Tirar dados</button>
+        </div>
+        <div id="turnBtns">
+          <button class="big gold" id="endBtn" onclick="endTurn()">Terminar turno ➜</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Tu mano</h3>
+        <div id="handRes"></div>
+        <div id="devList"></div>
+      </div>
+      <div class="card">
+        <h3>Construir &amp; comerciar</h3>
+        <div id="buildGrid"></div>
+        <div id="tradeRow">
+          <button class="bbtn" id="bankBtn" onclick="openBankTrade()"><span class="t">🏦 Banco 4:1</span></button>
+          <button class="bbtn" id="pTradeBtn" onclick="openPlayerTrade()"><span class="t">🤝 Comerciar</span></button>
+        </div>
+      </div>
+      <div class="card"><h3>Jugadores</h3><div id="playersList"></div></div>
+      <div class="card"><h3>Crónica</h3><div id="log"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lobby">
+  <div id="lobbyBox">
+    <div class="flag">🥩🐴🌾</div>
+    <h1>CATÁN CRIOLLO</h1>
+    <div class="tag">Colonizá la Argentina: criá caballos, cosechá trigo, extraé minerales,<br>talá quebracho… y que nunca falte carne para el asado. 🔥</div>
+    <div id="npSel">
+      <button id="np2" onclick="setNP(2)">👥 2</button>
+      <button id="np3" class="sel" onclick="setNP(3)">👥 3</button>
+      <button id="np4" onclick="setNP(4)">👥 4 jugadores</button>
+    </div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:12px">Tocá 🧑/🤖 para que un jugador sea la computadora.</div>
+    <div id="nameGrid"></div>
+    <button class="big" id="startBtn" onclick="startGame()">⚔️ ¡Empezar la partida!</button>
+  </div>
+</div>
+
+<div class="overlay" id="handoff" style="display:none" onclick="handoffDone()">
+  <div class="ic">📱</div>
+  <h2 id="hoName">—</h2>
+  <p id="hoSub">Pasale el dispositivo. Los demás, ¡no espíen! 👀</p>
+  <div class="tapp">Tocá para continuar</div>
+</div>
+
+<div class="overlay" id="modalOv" style="display:none"><div class="modal" id="modalBox"></div></div>
+
+<script>
+"use strict";
+/* ================================================================
+   CATÁN CRIOLLO — juego completo estilo Catán sobre mapa argentino
+   ================================================================ */
+
+/* ---------- Constantes ---------- */
+const RES = ['carne','trigo','caballos','quebracho','minerales'];
+const RI = {
+  carne:     {name:'Carne',     emoji:'🥩', color:'#a8503f'},
+  trigo:     {name:'Trigo',     emoji:'🌾', color:'#d4a545'},
+  caballos:  {name:'Caballos',  emoji:'🐴', color:'#96ab55'},
+  quebracho: {name:'Quebracho', emoji:'🌳', color:'#41754a'},
+  minerales: {name:'Minerales', emoji:'⛏️', color:'#7e8298'},
+  desierto:  {name:'Desierto',  emoji:'🌵', color:'#cdb98f'}
+};
+const COSTS = {
+  ruta:     {quebracho:1, carne:1},
+  estancia: {quebracho:1, carne:1, trigo:1, caballos:1},
+  ciudad:   {trigo:2, minerales:3},
+  carta:    {caballos:1, trigo:1, minerales:1}
+};
+const COSTLBL = {
+  ruta:'🌳🥩', estancia:'🌳🥩🌾🐴', ciudad:'🌾🌾⛏️⛏️⛏️', carta:'🐴🌾⛏️'
+};
+const PIECE_LIMIT = {ruta:15, estancia:5, ciudad:4};
+const PCOLORS = [
+  {c:'#4aa8e0', n:'Celeste'},
+  {c:'#f0f0e8', n:'Blanco'},
+  {c:'#e05a45', n:'Rojo'},
+  {c:'#e8c14a', n:'Dorado'}
+];
+const DEFNAMES = ['Gustavo','Amigo 2','Amigo 3','Amigo 4'];
+const BOTNAMES = ['El Fierro 🤖','La Maquinita 🤖','Doña Compu 🤖','Gauchotrón 🤖'];
+const PROCERES = ['Gral. San Martín','Manuel Belgrano','Juana Azurduy','Martín Güemes','Mariquita Sánchez'];
+
+/* Mapa: hexágonos con forma de Argentina (offset odd-r, punta arriba) */
+const HEXDEF = [
+  {r:0,c:2,res:'desierto', name:'Puna'},
+  {r:0,c:3,res:'minerales',name:'Quebrada de Humahuaca'},
+  {r:0,c:4,res:'quebracho',name:'Formosa'},
+  {r:1,c:1,res:'minerales',name:'Catamarca'},
+  {r:1,c:2,res:'trigo',    name:'Sgo. del Estero'},
+  {r:1,c:3,res:'quebracho',name:'Chaco'},
+  {r:1,c:4,res:'caballos', name:'Corrientes'},
+  {r:1,c:5,res:'quebracho',name:'Misiones'},
+  {r:2,c:1,res:'minerales',name:'La Rioja'},
+  {r:2,c:2,res:'caballos', name:'Sierras de Córdoba'},
+  {r:2,c:3,res:'trigo',    name:'Pampa Gringa'},
+  {r:2,c:4,res:'carne',    name:'Entre Ríos'},
+  {r:2,c:5,res:'caballos', name:'Litoral'},
+  {r:3,c:1,res:'minerales',name:'San Juan'},
+  {r:3,c:2,res:'trigo',    name:'Córdoba Sur'},
+  {r:3,c:3,res:'carne',    name:'Pampa Húmeda'},
+  {r:3,c:4,res:'caballos', name:'Buenos Aires'},
+  {r:4,c:0,res:'minerales',name:'Mendoza'},
+  {r:4,c:1,res:'caballos', name:'La Pampa'},
+  {r:4,c:2,res:'carne',    name:'Cuenca del Salado'},
+  {r:4,c:3,res:'trigo',    name:'Sudeste Bonaerense'},
+  {r:5,c:0,res:'carne',    name:'Neuquén'},
+  {r:5,c:1,res:'caballos', name:'Río Negro'},
+  {r:5,c:2,res:'carne',    name:'Península Valdés'},
+  {r:6,c:0,res:'quebracho',name:'Bosques Andinos'},
+  {r:6,c:1,res:'carne',    name:'Chubut'},
+  {r:7,c:0,res:'minerales',name:'Santa Cruz'},
+  {r:7,c:1,res:'desierto', name:'Meseta Patagónica'},
+  {r:8,c:1,res:'carne',    name:'Tierra del Fuego'}
+];
+const NUMBERS = [2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12];
+const HEXSZ = 46;
+
+/* ---------- Geometría del tablero ---------- */
+let hexes=[], verts=[], edges=[], vMap={};
+function buildBoard(){
+  hexes=[]; verts=[]; edges=[]; vMap={};
+  const eMap={};
+  const W = Math.sqrt(3)*HEXSZ, ox=70, oy=64;
+  HEXDEF.forEach((h,i)=>{
+    const cx = ox + W*(h.c + (h.r%2 ? .5 : 0));
+    const cy = oy + 1.5*HEXSZ*h.r;
+    const corners=[];
+    for(let k=0;k<6;k++){
+      const a = Math.PI/180*(60*k-30);
+      const x = cx + HEXSZ*Math.cos(a), y = cy + HEXSZ*Math.sin(a);
+      const key = Math.round(x)+','+Math.round(y);
+      if(vMap[key]===undefined){
+        vMap[key]=verts.length;
+        verts.push({id:verts.length, x, y, hexes:[], adjV:[], adjE:[], b:null});
+      }
+      const vid=vMap[key];
+      if(!verts[vid].hexes.includes(i)) verts[vid].hexes.push(i);
+      corners.push(vid);
+    }
+    hexes.push({id:i, ...h, cx, cy, corners, num:null});
+    for(let k=0;k<6;k++){
+      const a=corners[k], b=corners[(k+1)%6];
+      const ek = Math.min(a,b)+'-'+Math.max(a,b);
+      if(eMap[ek]===undefined){
+        eMap[ek]=edges.length;
+        edges.push({id:edges.length, v1:Math.min(a,b), v2:Math.max(a,b), road:null});
+        verts[a].adjV.push(b); verts[b].adjV.push(a);
+        verts[a].adjE.push(eMap[ek]); verts[b].adjE.push(eMap[ek]);
+      }
+    }
+  });
+  // fichas de números (barajadas cada partida)
+  const pool=[...NUMBERS];
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  hexes.forEach(h=>{ if(h.res!=='desierto') h.num=pool.pop(); });
+}
+
+/* ---------- Estado ---------- */
+let S = null;
+function newState(players){
+  const deck=[];
+  for(let i=0;i<14;i++) deck.push({t:'gaucho'});
+  PROCERES.forEach(n=>deck.push({t:'procer', n}));
+  deck.push({t:'ferro'},{t:'ferro'},{t:'cosecha'},{t:'cosecha'},{t:'mono'},{t:'mono'});
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  const order=[];
+  for(let i=0;i<players.length;i++) order.push(i);
+  for(let i=players.length-1;i>=0;i--) order.push(i);
+  return {
+    players, cur:0, phase:'setup',
+    setupQueue:order, setupStep:'estancia', setupVertex:null,
+    rolled:false, dice:[null,null], devPlayed:false, freeRoads:0,
+    buildMode:null, mustMoveSeq:false, pendingSteal:null,
+    robber: hexes.findIndex(h=>h.res==='desierto'),
+    deck, longestOwner:-1, longestLen:0, armyOwner:-1,
+    winner:-1, log:[]
+  };
+}
+function mkPlayer(name, ci, isBot){
+  return {name, color:PCOLORS[ci].c, colorName:PCOLORS[ci].n, isBot:!!isBot,
+    res:{carne:0,trigo:0,caballos:0,quebracho:0,minerales:0},
+    dev:[], devNew:[], knights:0, used:{ruta:0,estancia:0,ciudad:0}};
+}
+const humanCount = ()=> S? S.players.filter(p=>!p.isBot).length : 0;
+const cp = ()=>S.players[S.cur];
+const totalRes = p => RES.reduce((a,r)=>a+p.res[r],0);
+const fmtRes = obj => RES.filter(r=>obj[r]).map(r=>`${RI[r].emoji}×${obj[r]}`).join(' ');
+
+function playerPoints(i, withHidden){
+  const p=S.players[i];
+  let pts = p.used.estancia*1 + p.used.ciudad*2;
+  if(S.longestOwner===i) pts+=2;
+  if(S.armyOwner===i) pts+=2;
+  if(withHidden) pts += p.dev.concat(p.devNew).filter(c=>c.t==='procer').length;
+  return pts;
+}
+
+function canPay(p, cost){ return Object.keys(cost).every(r=>p.res[r]>=cost[r]); }
+function pay(p, cost){ Object.keys(cost).forEach(r=>p.res[r]-=cost[r]); }
+function addLog(msg){ S.log.unshift(msg); if(S.log.length>60) S.log.pop(); renderLog(); }
+
+/* ---------- Lobby ---------- */
+let numPlayers=3;
+let lobbyBots=[false,false,false,false];
+function setNP(n){
+  numPlayers=n;
+  [2,3,4].forEach(k=>document.getElementById('np'+k).classList.toggle('sel', n===k));
+  renderNameGrid();
+}
+function renderNameGrid(){
+  const g=document.getElementById('nameGrid');
+  let html='';
+  for(let i=0;i<numPlayers;i++){
+    const prev=document.getElementById('pn'+i);
+    const val = prev ? prev.value : DEFNAMES[i];
+    html+=`<div class="nameRow">
+      <div class="pd" style="background:${PCOLORS[i].c}; color:${PCOLORS[i].c}"></div>
+      <input id="pn${i}" maxlength="16" value="${val.replace(/"/g,'&quot;')}" placeholder="Jugador ${i+1}">
+      <button class="botTg ${lobbyBots[i]?'on':''}" onclick="toggleBot(${i})">${lobbyBots[i]?'🤖 CPU':'🧑 Humano'}</button>
+      <div class="cn">${PCOLORS[i].n}</div>
+    </div>`;
+  }
+  g.innerHTML=html;
+}
+function toggleBot(i){
+  lobbyBots[i]=!lobbyBots[i];
+  const inp=document.getElementById('pn'+i);
+  if(inp){
+    if(lobbyBots[i] && (inp.value===DEFNAMES[i]||!inp.value.trim()||/^Jugador/.test(inp.value))) inp.value=BOTNAMES[i];
+    else if(!lobbyBots[i] && inp.value===BOTNAMES[i]) inp.value=DEFNAMES[i];
+  }
+  renderNameGrid();
+}
+function startGame(){
+  const players=[];
+  for(let i=0;i<numPlayers;i++){
+    const nm=(document.getElementById('pn'+i).value.trim()||`Jugador ${i+1}`);
+    players.push(mkPlayer(nm,i,lobbyBots[i]));
+  }
+  buildBoard();
+  S=newState(players);
+  S.cur=S.setupQueue[0];
+  document.getElementById('lobby').style.display='none';
+  addLog('🏁 ¡Arranca la partida! Fase de fundación: cada jugador coloca 2 estancias y 2 rutas.');
+  renderAll();
+  handoff(()=>{ renderAll(); });
+}
+function confirmNew(){
+  if(!S || S.phase==='over'){ location.reload(); return; }
+  openModal(`<h2>🔄 ¿Nueva partida?</h2><div class="sub">Se pierde la partida en curso.</div>
+    <div class="mrow"><button class="big ghost" onclick="closeModal()">Seguir jugando</button>
+    <button class="big red" onclick="location.reload()">Empezar de nuevo</button></div>`);
+}
+
+/* ---------- Modo privado / handoff ---------- */
+let privacy=true, handoffCb=null;
+function togglePriv(){
+  privacy=!privacy;
+  document.getElementById('privBtn').textContent = privacy? '🙈 Modo privado: ON':'👁️ Modo privado: OFF';
+}
+function handoff(cb, name, sub, pi){
+  const target = pi!=null ? pi : (S? S.cur : 0);
+  if(!privacy || humanCount()<=1 || (S && S.players[target] && S.players[target].isBot)){ cb&&cb(); return; }
+  handoffCb=cb;
+  document.getElementById('hoName').textContent = name || ('Turno de '+cp().name);
+  document.getElementById('hoSub').textContent = sub || 'Pasale el dispositivo. Los demás, ¡no espíen! 👀';
+  document.getElementById('handoff').style.display='flex';
+}
+function handoffDone(){
+  document.getElementById('handoff').style.display='none';
+  const cb=handoffCb; handoffCb=null; cb&&cb();
+}
+
+/* ---------- Validez de construcciones ---------- */
+function vertexFree(v){ return !verts[v].b && verts[v].adjV.every(a=>!verts[a].b); }
+function touchesOwnRoad(v, pi){ return verts[v].adjE.some(e=>edges[e].road===pi); }
+function validSettleVerts(pi){
+  const out=[];
+  verts.forEach(v=>{
+    if(vertexFree(v.id) && (S.phase==='setup' || touchesOwnRoad(v.id,pi))) out.push(v.id);
+  });
+  return out;
+}
+function validRoadEdges(pi, anchorVertex){
+  const out=[];
+  edges.forEach(e=>{
+    if(e.road!==null) return;
+    if(anchorVertex!=null){
+      if(e.v1===anchorVertex||e.v2===anchorVertex) out.push(e.id);
+      return;
+    }
+    for(const v of [e.v1,e.v2]){
+      const bld=verts[v].b;
+      if(bld && bld.p===pi){ out.push(e.id); return; }
+      if(bld && bld.p!==pi) continue; // edificio rival corta la conexión
+      if(verts[v].adjE.some(ae=>edges[ae].road===pi)){ out.push(e.id); return; }
+    }
+  });
+  return out;
+}
+function validCityVerts(pi){
+  return verts.filter(v=>v.b && v.b.p===pi && v.b.t==='estancia').map(v=>v.id);
+}
+
+/* ---------- Colocación ---------- */
+function placeSettlement(vid, free){
+  const p=cp();
+  verts[vid].b={p:S.cur, t:'estancia'};
+  p.used.estancia++;
+  if(!free) pay(p, COSTS.estancia);
+  addLog(`🏡 <b>${p.name}</b> fundó una estancia.`);
+  recalcLongest(); // un edificio puede cortar la ruta más larga rival
+  checkWin();
+}
+function placeCity(vid){
+  const p=cp();
+  verts[vid].b={p:S.cur, t:'ciudad'};
+  p.used.estancia--; p.used.ciudad++;
+  pay(p, COSTS.ciudad);
+  addLog(`🏙️ <b>${p.name}</b> elevó una estancia a ciudad.`);
+  checkWin();
+}
+function placeRoad(eid, free){
+  const p=cp();
+  edges[eid].road=S.cur;
+  p.used.ruta++;
+  if(!free) pay(p, COSTS.ruta);
+  addLog(`🛤️ <b>${p.name}</b> construyó una ruta.`);
+  recalcLongest();
+  checkWin();
+}
+
+/* ---------- Fase de fundación (setup) ---------- */
+function setupClickVertex(vid){
+  placeSettlement(vid, true);
+  S.setupVertex=vid;
+  // segunda estancia: cobra recursos de los hexágonos vecinos
+  if((S.setupCount||0)>=S.players.length){
+    const got={carne:0,trigo:0,caballos:0,quebracho:0,minerales:0};
+    verts[vid].hexes.forEach(hi=>{ const h=hexes[hi]; if(h.res!=='desierto'){ cp().res[h.res]++; got[h.res]++; } });
+    if(Object.values(got).some(v=>v)) addLog(`🎁 <b>${cp().name}</b> cobró ${fmtRes(got)} por su segunda estancia.`);
+  }
+  S.setupStep='ruta';
+  renderAll();
+}
+function setupClickEdge(eid){
+  placeRoad(eid, true);
+  S.setupCount=(S.setupCount||0)+1;
+  if(S.setupCount>=S.setupQueue.length){
+    S.phase='main'; S.cur=0; S.rolled=false;
+    addLog('⚔️ ¡Terminó la fundación! Empieza la partida.');
+    renderAll();
+    handoff(()=>renderAll());
+    return;
+  }
+  const prev=S.cur;
+  S.cur=S.setupQueue[S.setupCount];
+  S.setupStep='estancia'; S.setupVertex=null;
+  renderAll();
+  if(S.cur!==prev) handoff(()=>renderAll());
+}
+
+/* ---------- Dados y producción ---------- */
+function rollDice(){
+  if(S.phase!=='main'||S.rolled||S.winner>=0) return;
+  const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  S.dice=[d1,d2]; S.rolled=true;
+  const sum=d1+d2;
+  animateDice(d1,d2);
+  if(sum===7){
+    addLog(`🎲 <b>${cp().name}</b> sacó <b>7</b>… ¡Llega <b>La Sequía</b>! 🌵`);
+    startDiscardPhase();
+  } else {
+    const gains=S.players.map(()=>({carne:0,trigo:0,caballos:0,quebracho:0,minerales:0}));
+    hexes.forEach(h=>{
+      if(h.num!==sum || h.id===S.robber) return;
+      h.corners.forEach(vid=>{
+        const b=verts[vid].b;
+        if(b){ const n=b.t==='ciudad'?2:1; S.players[b.p].res[h.res]+=n; gains[b.p][h.res]+=n; }
+      });
+    });
+    let any=false;
+    addLog(`🎲 <b>${cp().name}</b> sacó <b>${sum}</b>.`);
+    gains.forEach((g,i)=>{
+      const s=fmtRes(g);
+      if(s){ any=true; addLog(`&nbsp;&nbsp;→ <b>${S.players[i].name}</b> recibe ${s}`); }
+    });
+    if(!any) addLog('&nbsp;&nbsp;→ Nadie produjo nada esta vez.');
+  }
+  renderAll();
+}
+function animateDice(a,b){
+  const D='⚀⚁⚂⚃⚄⚅';
+  const e1=document.getElementById('d1'), e2=document.getElementById('d2');
+  e1.classList.remove('rolling'); e2.classList.remove('rolling');
+  void e1.offsetWidth;
+  e1.classList.add('rolling'); e2.classList.add('rolling');
+  let t=0;
+  const iv=setInterval(()=>{
+    e1.textContent=D[Math.floor(Math.random()*6)];
+    e2.textContent=D[Math.floor(Math.random()*6)];
+    if(++t>5){ clearInterval(iv); e1.textContent=D[a-1]; e2.textContent=D[b-1]; }
+  },60);
+}
+
+/* ---------- Sequía (ladrón): descarte, mover, robar ---------- */
+let discardQueue=[];
+function startDiscardPhase(){
+  discardQueue = S.players.map((p,i)=>({i,n:totalRes(p)})).filter(x=>x.n>7).map(x=>x.i);
+  nextDiscard();
+}
+function nextDiscard(){
+  if(!discardQueue.length){
+    S.mustMoveSeq=true;
+    renderAll();
+    handoff(()=>renderAll(), 'De vuelta: '+cp().name, 'Te toca mover La Sequía 🌵', S.cur);
+    return;
+  }
+  const pi=discardQueue.shift();
+  const p=S.players[pi];
+  const mustDrop=Math.floor(totalRes(p)/2);
+  if(p.isBot){ // la CPU descarta sola: suelta lo que más tiene
+    const drop={carne:0,trigo:0,caballos:0,quebracho:0,minerales:0};
+    for(let k=0;k<mustDrop;k++){
+      const r=RES.slice().sort((a,b)=>(p.res[b]-drop[b])-(p.res[a]-drop[a]))[0];
+      drop[r]++;
+    }
+    RES.forEach(r=>p.res[r]-=drop[r]);
+    addLog(`🔥 <b>${p.name}</b> descartó ${fmtRes(drop)||'nada'}.`);
+    nextDiscard();
+    return;
+  }
+  handoff(()=>openDiscardModal(pi, mustDrop), p.name, `Tenés más de 7 cartas: descartá ${mustDrop} 😖`, pi);
+}
+let discSel={};
+function openDiscardModal(pi, n){
+  discSel={carne:0,trigo:0,caballos:0,quebracho:0,minerales:0};
+  window._discPi=pi; window._discN=n;
+  renderDiscardModal();
+}
+function renderDiscardModal(){
+  const pi=window._discPi, n=window._discN, p=S.players[pi];
+  const sel=Object.values(discSel).reduce((a,b)=>a+b,0);
+  let rows='';
+  RES.forEach(r=>{
+    if(!p.res[r]) return;
+    rows+=`<div class="stepRow">
+      <div class="e">${RI[r].emoji}</div><div class="l">${RI[r].name} <span style="color:var(--dim)">(tenés ${p.res[r]})</span></div>
+      <button onclick="discAdj('${r}',-1)">−</button><div class="v">${discSel[r]}</div>
+      <button onclick="discAdj('${r}',1)">+</button></div>`;
+  });
+  openModal(`<h2>🌵 ${p.name}: descartá ${n} cartas</h2>
+    <div class="sub">La Sequía golpea a quien acumula de más (${totalRes(p)} cartas en mano).</div>
+    ${rows}
+    <div class="mrow"><button class="big red" id="discOk" ${sel===n?'':'disabled'} onclick="discConfirm()">Descartar ${sel}/${n}</button></div>`, true);
+}
+function discAdj(r,d){
+  const p=S.players[window._discPi];
+  const sel=Object.values(discSel).reduce((a,b)=>a+b,0);
+  if(d>0 && (discSel[r]>=p.res[r] || sel>=window._discN)) return;
+  if(d<0 && discSel[r]<=0) return;
+  discSel[r]+=d; renderDiscardModal();
+}
+function discConfirm(){
+  const p=S.players[window._discPi];
+  RES.forEach(r=>p.res[r]-=discSel[r]);
+  addLog(`🔥 <b>${p.name}</b> descartó ${fmtRes(discSel)||'nada'}.`);
+  closeModal();
+  nextDiscard();
+}
+function moveSeqTo(hid){
+  if(hid===S.robber) return;
+  S.robber=hid;
+  S.mustMoveSeq=false;
+  const h=hexes[hid];
+  addLog(`🌵 La Sequía castiga <b>${h.name}</b>: esa región no produce.`);
+  // víctimas: jugadores con edificio en el hex, con cartas, distintos del actual
+  const vict=[...new Set(h.corners.filter(v=>verts[v].b&&verts[v].b.p!==S.cur).map(v=>verts[v].b.p))]
+    .filter(pi=>totalRes(S.players[pi])>0);
+  if(!vict.length){ renderAll(); return; }
+  if(vict.length===1){ stealFrom(vict[0]); renderAll(); return; }
+  if(cp().isBot){ // la CPU le roba al que más cartas tiene
+    vict.sort((a,b)=>totalRes(S.players[b])-totalRes(S.players[a]));
+    stealFrom(vict[0]); renderAll(); return;
+  }
+  let btns=vict.map(pi=>`<button class="pbtn" onclick="stealFrom(${pi});closeModal();renderAll()">
+    <span class="pd" style="background:${S.players[pi].color}"></span>${S.players[pi].name} (${totalRes(S.players[pi])} 🃏)</button>`).join('');
+  openModal(`<h2>🥷 ¿A quién le robás una carta?</h2><div class="sub">Elegí una víctima con edificios en ${h.name}.</div>
+    <div class="pbtns">${btns}</div>`, true);
+}
+function stealFrom(pi){
+  const v=S.players[pi];
+  const bag=[];
+  RES.forEach(r=>{for(let k=0;k<v.res[r];k++)bag.push(r);});
+  if(!bag.length) return;
+  const r=bag[Math.floor(Math.random()*bag.length)];
+  v.res[r]--; cp().res[r]++;
+  addLog(`🥷 <b>${cp().name}</b> le robó una carta a <b>${v.name}</b>.`);
+}
+
+/* ================================================================
+   CPU (bots)
+   ================================================================ */
+let BOT_DELAY=750, botTimer=null;
+const pips = n => n ? 6-Math.abs(7-n) : 0;
+function vertexScore(vid){
+  let s=0; const kinds=new Set();
+  verts[vid].hexes.forEach(hi=>{ const h=hexes[hi]; s+=pips(h.num); if(h.res!=='desierto') kinds.add(h.res); });
+  return s + kinds.size*0.6;
+}
+function edgeExpScore(eid){
+  const e=edges[eid]; let s=0;
+  [e.v1,e.v2].forEach(v=>{
+    if(!verts[v].b || verts[v].b.p===S.cur)
+      s=Math.max(s, vertexScore(v) + (vertexFree(v)?1.5:0));
+  });
+  return s + Math.random()*0.5;
+}
+function uiBusy(){
+  return document.getElementById('modalOv').style.display!=='none' ||
+         document.getElementById('handoff').style.display==='flex' ||
+         discardQueue.length>0;
+}
+function maybeBot(){
+  if(!S || S.winner>=0 || !cp().isBot || botTimer || uiBusy()) return;
+  botTimer=setTimeout(botStep, BOT_DELAY);
+}
+function botStep(){
+  botTimer=null;
+  if(!S || S.winner>=0 || !cp().isBot || uiBusy()) return;
+  const p=cp();
+  if(S.phase==='setup'){
+    if(S.setupStep==='estancia'){
+      const vs=verts.filter(v=>vertexFree(v.id)).map(v=>v.id)
+        .sort((a,b)=>vertexScore(b)-vertexScore(a));
+      setupClickVertex(vs[0]);
+    } else {
+      const es=validRoadEdges(S.cur, S.setupVertex)
+        .sort((a,b)=>edgeExpScore(b)-edgeExpScore(a));
+      setupClickEdge(es[0]);
+    }
+    return;
+  }
+  if(S.phase!=='main') return;
+  if(S.mustMoveSeq){ botMoveSeq(); return; }
+  S.botActs=(S.botActs||0)+1;
+  if(S.botActs>28){ if(S.rolled){ S.freeRoads=0; endTurn(); } return; }
+  if(!S.rolled){
+    // si La Sequía bloquea una región propia, jugar Gaucho antes de tirar
+    const gi=p.dev.findIndex(c=>c.t==='gaucho');
+    if(gi>=0 && !S.devPlayed && hexes[S.robber].corners.some(v=>verts[v].b&&verts[v].b.p===S.cur)){ playDev(gi); return; }
+    rollDice(); return;
+  }
+  if(S.freeRoads>0){
+    const es=validRoadEdges(S.cur);
+    if(!es.length){ S.freeRoads=0; renderAll(); return; }
+    es.sort((a,b)=>edgeExpScore(b)-edgeExpScore(a));
+    placeRoad(es[0], true); S.freeRoads--; renderAll(); return;
+  }
+  // cartas de desarrollo
+  if(!S.devPlayed){
+    const fi=p.dev.findIndex(c=>c.t==='ferro');
+    if(fi>=0 && p.used.ruta<PIECE_LIMIT.ruta-1){ playDev(fi); return; }
+    const ci=p.dev.findIndex(c=>c.t==='cosecha');
+    if(ci>=0){ playDev(ci); return; }
+    const mi=p.dev.findIndex(c=>c.t==='mono');
+    if(mi>=0){
+      const r=botMonoPick();
+      const tot=S.players.reduce((a,q,i)=>i===S.cur?a:a+q.res[r],0);
+      if(tot>=3){ playDev(mi); return; }
+    }
+    const gi=p.dev.findIndex(c=>c.t==='gaucho');
+    if(gi>=0 && ((S.armyOwner===-1 && p.knights>=2) ||
+      (S.armyOwner>=0 && S.armyOwner!==S.cur && p.knights>=S.players[S.armyOwner].knights))){ playDev(gi); return; }
+  }
+  // construir (prioridad: ciudad > estancia > carta > ruta)
+  if(canPay(p,COSTS.ciudad) && p.used.ciudad<PIECE_LIMIT.ciudad){
+    const vs=validCityVerts(S.cur).sort((a,b)=>vertexScore(b)-vertexScore(a));
+    if(vs.length){ placeCity(vs[0]); renderAll(); return; }
+  }
+  if(canPay(p,COSTS.estancia) && p.used.estancia<PIECE_LIMIT.estancia){
+    const vs=validSettleVerts(S.cur).sort((a,b)=>vertexScore(b)-vertexScore(a));
+    if(vs.length){ placeSettlement(vs[0], false); S.buildMode=null; renderAll(); return; }
+  }
+  if(canPay(p,COSTS.carta) && S.deck.length && Math.random()<0.55){ buyDev(); return; }
+  if(canPay(p,COSTS.ruta) && p.used.ruta<PIECE_LIMIT.ruta &&
+     (validSettleVerts(S.cur).length===0 || Math.random()<0.35)){
+    const es=validRoadEdges(S.cur).sort((a,b)=>edgeExpScore(b)-edgeExpScore(a));
+    if(es.length){ placeRoad(es[0], false); renderAll(); return; }
+  }
+  if(botBankTrade()) return;
+  endTurn();
+}
+function botMoveSeq(){
+  let best=-1, bs=-1;
+  hexes.forEach(h=>{
+    if(h.id===S.robber) return;
+    if(h.corners.some(v=>verts[v].b&&verts[v].b.p===S.cur)) return;
+    const s=pips(h.num)*h.corners.filter(v=>verts[v].b).length + Math.random();
+    if(s>bs){ bs=s; best=h.id; }
+  });
+  if(best<0) best=hexes.find(h=>h.id!==S.robber).id;
+  moveSeqTo(best);
+  renderAll();
+}
+function botTarget(){
+  const p=cp();
+  return (p.used.estancia<PIECE_LIMIT.estancia && validSettleVerts(S.cur).length) ? COSTS.estancia
+       : (p.used.ciudad<PIECE_LIMIT.ciudad && validCityVerts(S.cur).length) ? COSTS.ciudad
+       : COSTS.ruta;
+}
+function botBankTrade(){
+  const p=cp(), target=botTarget();
+  const need=RES.filter(r=>(target[r]||0)>p.res[r]);
+  if(!need.length) return false;
+  const give=RES.find(r=>p.res[r]-(target[r]||0)>=4);
+  if(!give) return false;
+  p.res[give]-=4; p.res[need[0]]++;
+  addLog(`🏦 <b>${p.name}</b> cambió 4 ${RI[give].emoji} por 1 ${RI[need[0]].emoji} en el banco.`);
+  renderAll(); return true;
+}
+function botMonoPick(){
+  let best='carne', bv=-1;
+  RES.forEach(r=>{
+    const v=S.players.reduce((a,q,i)=>i===S.cur?a:a+q.res[r],0);
+    if(v>bv){ bv=v; best=r; }
+  });
+  return best;
+}
+function botCosecha(){
+  const p=cp(), target=botTarget();
+  const picks=[];
+  RES.forEach(r=>{ let d=(target[r]||0)-p.res[r]; while(d-->0 && picks.length<2) picks.push(r); });
+  while(picks.length<2) picks.push(picks[0]||'trigo');
+  cosSel=picks.slice(0,2);
+  cosConfirm();
+}
+
+/* ---------- Modos de construcción ---------- */
+function toggleBuild(mode){
+  if(S.buildMode===mode){ S.buildMode=null; renderAll(); return; }
+  const p=cp();
+  if(mode==='ruta' && (!canPay(p,COSTS.ruta)||p.used.ruta>=PIECE_LIMIT.ruta)) return;
+  if(mode==='estancia' && (!canPay(p,COSTS.estancia)||p.used.estancia>=PIECE_LIMIT.estancia)) return;
+  if(mode==='ciudad' && (!canPay(p,COSTS.ciudad)||p.used.ciudad>=PIECE_LIMIT.ciudad)) return;
+  S.buildMode=mode; renderAll();
+}
+function boardClickVertex(vid){
+  if(S.winner>=0||cp().isBot) return;
+  if(S.phase==='setup'){ if(S.setupStep==='estancia'&&vertexFree(vid)) setupClickVertex(vid); return; }
+  if(!S.rolled) return;
+  if(S.buildMode==='estancia' && validSettleVerts(S.cur).includes(vid)){ placeSettlement(vid,false); S.buildMode=null; renderAll(); }
+  else if(S.buildMode==='ciudad' && validCityVerts(S.cur).includes(vid)){ placeCity(vid); S.buildMode=null; renderAll(); }
+}
+function boardClickEdge(eid){
+  if(S.winner>=0||cp().isBot) return;
+  if(S.phase==='setup'){
+    if(S.setupStep==='ruta'&&validRoadEdges(S.cur,S.setupVertex).includes(eid)) setupClickEdge(eid);
+    return;
+  }
+  if(S.freeRoads>0 && validRoadEdges(S.cur).includes(eid)){
+    placeRoad(eid,true); S.freeRoads--;
+    if(S.freeRoads===0) S.buildMode=null;
+    renderAll(); return;
+  }
+  if(!S.rolled) return;
+  if(S.buildMode==='ruta' && validRoadEdges(S.cur).includes(eid)){ placeRoad(eid,false); S.buildMode=null; renderAll(); }
+}
+function boardClickHex(hid){
+  if(S.mustMoveSeq && !cp().isBot) moveSeqTo(hid);
+}
+
+/* ---------- Cartas de desarrollo ---------- */
+const DEVINFO = {
+  gaucho:{n:'Gaucho', e:'🤠', d:'Mové La Sequía y robá una carta'},
+  procer:{n:'Prócer', e:'🎖️', d:'+1 punto de victoria (se cuenta solo)'},
+  ferro:{n:'Ferrocarril', e:'🚂', d:'Construí 2 rutas gratis'},
+  cosecha:{n:'Cosecha', e:'🧺', d:'Tomá 2 recursos del banco'},
+  mono:{n:'Monopolio', e:'🧉', d:'Todos te dan un recurso que elijas'}
+};
+function buyDev(){
+  const p=cp();
+  if(!S.rolled||!canPay(p,COSTS.carta)||!S.deck.length) return;
+  pay(p,COSTS.carta);
+  const c=S.deck.pop();
+  p.devNew.push(c);
+  addLog(`🃏 <b>${p.name}</b> compró una Carta Gaucha. (Quedan ${S.deck.length})`);
+  checkWin(); renderAll();
+}
+function playDev(idx){
+  const p=cp(), c=p.dev[idx];
+  if(!c||S.devPlayed||c.t==='procer') return;
+  if(c.t!=='gaucho' && !S.rolled) return;
+  p.dev.splice(idx,1);
+  S.devPlayed=true;
+  if(c.t==='gaucho'){
+    p.knights++;
+    addLog(`🤠 <b>${p.name}</b> jugó un Gaucho (${p.knights} en total).`);
+    checkArmy();
+    S.mustMoveSeq=true;
+  } else if(c.t==='ferro'){
+    S.freeRoads=Math.min(2, PIECE_LIMIT.ruta-p.used.ruta);
+    addLog(`🚂 <b>${p.name}</b> jugó Ferrocarril: ${S.freeRoads} rutas gratis.`);
+  } else if(c.t==='cosecha'){
+    if(p.isBot) botCosecha(); else openCosechaModal();
+  } else if(c.t==='mono'){
+    if(p.isBot) monoConfirm(botMonoPick()); else openMonoModal();
+  }
+  checkWin(); renderAll();
+}
+let cosSel=[];
+function openCosechaModal(){
+  cosSel=[];
+  renderCosecha();
+}
+function renderCosecha(){
+  const chips=RES.map(r=>`<div class="resChip ${cosSel.length>=2?'dis':''}" style="--rc:${RI[r].color}" onclick="cosPick('${r}')">
+    <div class="e">${RI[r].emoji}</div><div class="l">${RI[r].name}</div></div>`).join('');
+  const selTxt=cosSel.map(r=>RI[r].emoji).join(' ')||'—';
+  openModal(`<h2>🧺 Cosecha</h2><div class="sub">Elegí 2 recursos del banco (puede ser el mismo dos veces).</div>
+    <div class="pick">${chips}</div>
+    <div style="margin-top:12px;font-size:15px">Elegiste: <b>${selTxt}</b> ${cosSel.length?`<button class="pbtn" style="margin-left:8px;padding:4px 10px" onclick="cosSel=[];renderCosecha()">borrar</button>`:''}</div>
+    <div class="mrow"><button class="big" ${cosSel.length===2?'':'disabled'} onclick="cosConfirm()">Tomar recursos</button></div>`, true);
+}
+function cosPick(r){ if(cosSel.length<2){cosSel.push(r); renderCosecha();} }
+function cosConfirm(){
+  cosSel.forEach(r=>cp().res[r]++);
+  addLog(`🧺 <b>${cp().name}</b> cosechó ${cosSel.map(r=>RI[r].emoji).join(' ')}.`);
+  closeModal(); renderAll();
+}
+function openMonoModal(){
+  const chips=RES.map(r=>`<div class="resChip" style="--rc:${RI[r].color}" onclick="monoConfirm('${r}')">
+    <div class="e">${RI[r].emoji}</div><div class="l">${RI[r].name}</div></div>`).join('');
+  openModal(`<h2>🧉 Monopolio</h2><div class="sub">Elegí un recurso: todos los demás jugadores te entregan TODAS sus cartas de ese tipo.</div>
+    <div class="pick">${chips}</div>`, true);
+}
+function monoConfirm(r){
+  let tot=0;
+  S.players.forEach((p,i)=>{
+    if(i===S.cur) return;
+    tot+=p.res[r]; cp().res[r]+=p.res[r]; p.res[r]=0;
+  });
+  addLog(`🧉 <b>${cp().name}</b> monopolizó ${RI[r].name.toLowerCase()}: juntó ${tot} ${RI[r].emoji}.`);
+  closeModal(); renderAll();
+}
+function checkArmy(){
+  const p=cp();
+  if(p.knights>=3){
+    const curMax = S.armyOwner>=0 ? S.players[S.armyOwner].knights : 0;
+    if(S.armyOwner!==S.cur && p.knights>curMax){
+      S.armyOwner=S.cur;
+      addLog(`🏇 <b>${p.name}</b> tiene <b>La Gran Tropilla</b> (+2 puntos).`);
+    }
+  }
+}
+
+/* ---------- Ruta más larga ---------- */
+function longestFor(pi){
+  const myEdges=edges.filter(e=>e.road===pi);
+  if(!myEdges.length) return 0;
+  const startVs=new Set();
+  myEdges.forEach(e=>{startVs.add(e.v1); startVs.add(e.v2);});
+  let best=0;
+  const visited=new Set();
+  function dfs(v, from){
+    let m=0;
+    const bld=verts[v].b;
+    if(bld && bld.p!==pi && from!==null) return 0; // edificio rival corta
+    for(const eid of verts[v].adjE){
+      const e=edges[eid];
+      if(e.road!==pi||visited.has(eid)) continue;
+      visited.add(eid);
+      const nv=e.v1===v?e.v2:e.v1;
+      m=Math.max(m, 1+dfs(nv, v));
+      visited.delete(eid);
+    }
+    return m;
+  }
+  startVs.forEach(v=>{ best=Math.max(best, dfs(v,null)); });
+  return best;
+}
+function recalcLongest(){
+  const lens=S.players.map((_,i)=>longestFor(i));
+  const prev=S.longestOwner;
+  if(prev>=0){
+    S.longestLen=lens[prev];
+    if(lens[prev]<5){ S.longestOwner=-1; S.longestLen=0; }
+  }
+  let bestI=-1, bestL=Math.max(4, S.longestLen);
+  lens.forEach((l,i)=>{ if(l>bestL){bestL=l; bestI=i;} });
+  if(bestI>=0 && bestI!==S.longestOwner){
+    S.longestOwner=bestI; S.longestLen=bestL;
+    addLog(`🛣️ <b>${S.players[bestI].name}</b> tiene <b>La Ruta 40</b> (camino de ${bestL}, +2 puntos).`);
+  } else if(S.longestOwner>=0){
+    S.longestLen=lens[S.longestOwner];
+  }
+  if(prev>=0 && S.longestOwner!==prev && S.longestOwner===-1){
+    addLog(`🛣️ <b>${S.players[prev].name}</b> perdió La Ruta 40.`);
+  }
+}
+
+/* ---------- Comercio ---------- */
+function openBankTrade(){
+  if(!S.rolled||S.winner>=0) return;
+  const p=cp();
+  const give=RES.map(r=>`<div class="resChip ${p.res[r]>=4?'':'dis'}" id="bg_${r}" style="--rc:${RI[r].color}" onclick="bankSel('g','${r}')">
+    <div class="e">${RI[r].emoji}</div><div class="n">${p.res[r]}</div><div class="l">${RI[r].name}</div></div>`).join('');
+  const get=RES.map(r=>`<div class="resChip" id="br_${r}" style="--rc:${RI[r].color}" onclick="bankSel('r','${r}')">
+    <div class="e">${RI[r].emoji}</div><div class="l">${RI[r].name}</div></div>`).join('');
+  window._bank={g:null,r:null};
+  openModal(`<h2>🏦 Banco Nación — cambio 4:1</h2>
+    <div class="sub">Entregás 4 cartas iguales y recibís 1 a elección.</div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:6px">DAS 4 DE:</div><div class="pick">${give}</div>
+    <div style="font-size:12px;color:var(--dim);margin:12px 0 6px">RECIBÍS 1 DE:</div><div class="pick">${get}</div>
+    <div class="mrow"><button class="big ghost" onclick="closeModal()">Cerrar</button>
+    <button class="big" id="bankOk" disabled onclick="bankConfirm()">Cambiar</button></div>`);
+}
+function bankSel(side,r){
+  window._bank[side]=r;
+  RES.forEach(x=>{
+    const el=document.getElementById((side==='g'?'bg_':'br_')+x);
+    if(el) el.classList.toggle('sel', x===r);
+  });
+  document.getElementById('bankOk').disabled = !(window._bank.g&&window._bank.r);
+}
+function bankConfirm(){
+  const {g,r}=window._bank, p=cp();
+  if(p.res[g]<4) return;
+  p.res[g]-=4; p.res[r]++;
+  addLog(`🏦 <b>${p.name}</b> cambió 4 ${RI[g].emoji} por 1 ${RI[r].emoji} en el banco.`);
+  closeModal(); renderAll();
+}
+
+let tr=null;
+function openPlayerTrade(){
+  if(!S.rolled||S.winner>=0) return;
+  tr={give:{carne:0,trigo:0,caballos:0,quebracho:0,minerales:0},
+      get:{carne:0,trigo:0,caballos:0,quebracho:0,minerales:0}, to:null};
+  renderTradeModal();
+}
+function renderTradeModal(){
+  const p=cp();
+  const mk=(side)=>RES.map(r=>`<div class="stepRow">
+    <div class="e">${RI[r].emoji}</div><div class="l">${RI[r].name}${side==='give'?` <span style="color:var(--dim)">(${p.res[r]})</span>`:''}</div>
+    <button onclick="trAdj('${side}','${r}',-1)">−</button><div class="v">${tr[side][r]}</div>
+    <button onclick="trAdj('${side}','${r}',1)">+</button></div>`).join('');
+  const partners=S.players.map((pl,i)=> i===S.cur?'':`<button class="pbtn ${tr.to===i?'sel':''}" style="${tr.to===i?'outline:2px solid var(--cel)':''}" onclick="tr.to=${i};renderTradeModal()">
+    <span class="pd" style="background:${pl.color}"></span>${pl.name}</button>`).join('');
+  const gv=Object.values(tr.give).some(v=>v), gt=Object.values(tr.get).some(v=>v);
+  const ok = gv&&gt&&tr.to!=null&&RES.every(r=>p.res[r]>=tr.give[r]);
+  openModal(`<h2>🤝 Proponer trueque</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div><div style="font-size:12px;color:var(--dim);margin-bottom:4px">OFRECÉS</div>${mk('give')}</div>
+      <div><div style="font-size:12px;color:var(--dim);margin-bottom:4px">PEDÍS</div>${mk('get')}</div>
+    </div>
+    <div style="font-size:12px;color:var(--dim);margin:10px 0 4px">¿A QUIÉN?</div>
+    <div class="pbtns">${partners}</div>
+    <div class="mrow"><button class="big ghost" onclick="closeModal()">Cancelar</button>
+    <button class="big" ${ok?'':'disabled'} onclick="proposeTrade()">Proponer 📨</button></div>`);
+}
+function trAdj(side,r,d){
+  const v=tr[side][r]+d;
+  if(v<0||v>19) return;
+  if(side==='give'&&v>cp().res[r]) return;
+  tr[side][r]=v; renderTradeModal();
+}
+function proposeTrade(){
+  closeModal();
+  const other=S.players[tr.to];
+  const ok = RES.every(r=>other.res[r]>=tr.get[r]);
+  if(other.isBot){ // la CPU decide al toque, sin pasar el dispositivo
+    tr.bot=true;
+    const gain=RES.reduce((a,r)=>a+tr.give[r],0), cost=RES.reduce((a,r)=>a+tr.get[r],0);
+    if(ok && (gain>cost || (gain===cost && Math.random()<0.35))) tradeAccept();
+    else tradeReject();
+    renderAll();
+    return;
+  }
+  handoff(()=>{
+    openModal(`<h2>🤝 ${other.name}: ¿aceptás el trueque?</h2>
+      <div class="sub"><b>${cp().name}</b> te ofrece <b>${fmtRes(tr.give)||'nada'}</b><br>a cambio de <b>${fmtRes(tr.get)||'nada'}</b> tuyos.
+      ${ok?'':'<br><span style="color:var(--bad)">⚠️ No te alcanzan los recursos para aceptar.</span>'}</div>
+      <div class="mrow"><button class="big red" onclick="tradeReject()">Rechazar ✋</button>
+      <button class="big" ${ok?'':'disabled'} onclick="tradeAccept()">¡Trato hecho! 🤝</button></div>`, true);
+  }, other.name, `${cp().name} te propone un trueque 🤝`, tr.to);
+}
+function tradeAccept(){
+  const a=cp(), b=S.players[tr.to];
+  RES.forEach(r=>{ a.res[r]+= tr.get[r]-tr.give[r]; b.res[r]+= tr.give[r]-tr.get[r]; });
+  addLog(`🤝 <b>${a.name}</b> y <b>${b.name}</b> intercambiaron ${fmtRes(tr.give)||'nada'} ⇄ ${fmtRes(tr.get)||'nada'}.`);
+  closeModal();
+  if(tr.bot){ renderAll(); return; }
+  handoff(()=>renderAll(), 'De vuelta: '+cp().name, 'Trueque aceptado ✅', S.cur);
+}
+function tradeReject(){
+  addLog(`✋ <b>${S.players[tr.to].name}</b> rechazó el trueque de <b>${cp().name}</b>.`);
+  closeModal();
+  if(tr.bot){ renderAll(); return; }
+  handoff(()=>renderAll(), 'De vuelta: '+cp().name, 'Te rechazaron el trueque 😅', S.cur);
+}
+
+/* ---------- Fin de turno y victoria ---------- */
+function endTurn(){
+  if(S.phase!=='main'||!S.rolled||S.mustMoveSeq||S.winner>=0) return;
+  const p=cp();
+  p.dev.push(...p.devNew); p.devNew=[];
+  S.cur=(S.cur+1)%S.players.length;
+  S.rolled=false; S.devPlayed=false; S.buildMode=null; S.freeRoads=0; S.botActs=0;
+  S.dice=[null,null];
+  document.getElementById('d1').textContent='?';
+  document.getElementById('d2').textContent='?';
+  renderAll();
+  handoff(()=>renderAll());
+}
+function checkWin(){
+  S.players.forEach((p,i)=>{
+    if(playerPoints(i,true)>=10 && S.winner<0){
+      S.winner=i; S.phase='over';
+      showVictory(i);
+    }
+  });
+}
+function showVictory(i){
+  const p=S.players[i];
+  const vps=p.dev.concat(p.devNew).filter(c=>c.t==='procer');
+  const parts=[];
+  if(p.used.estancia) parts.push(`${p.used.estancia} estancia${p.used.estancia>1?'s':''}`);
+  if(p.used.ciudad) parts.push(`${p.used.ciudad} ciudad${p.used.ciudad>1?'es':''}`);
+  if(S.longestOwner===i) parts.push('La Ruta 40');
+  if(S.armyOwner===i) parts.push('La Gran Tropilla');
+  if(vps.length) parts.push(`${vps.length} prócer${vps.length>1?'es':''} (${vps.map(c=>c.n).join(', ')})`);
+  let conf='';
+  const em=['🎉','🥩','🎊','⭐','🇦🇷','🔥','🧉'];
+  for(let k=0;k<26;k++){
+    conf+=`<span class="confetti" style="left:${Math.random()*100}%;animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*2}s">${em[k%em.length]}</span>`;
+  }
+  openModal(`<div id="winBox">${conf}
+    <div class="cup">🏆</div>
+    <h2 style="color:${p.color}">¡Ganó ${p.name}!</h2>
+    <div class="bd">Llegó a <b>${playerPoints(i,true)} puntos</b> con:<br>${parts.join(' · ')}<br><br>¡A festejar con un buen asado! 🔥🥩</div>
+    <div class="mrow"><button class="big ghost" onclick="closeModal()">Ver el tablero</button>
+    <button class="big gold" onclick="location.reload()">🔄 Otra partida</button></div>
+  </div>`, true);
+  renderAll();
+}
+
+/* ---------- Ayuda ---------- */
+function showHelp(){
+  openModal(`<h2>📖 Reglas rápidas</h2>
+  <div class="sub" style="margin-bottom:0">
+  <b>Objetivo:</b> llegar a <b>10 puntos</b>. Estancia 🏡 = 1 pt · Ciudad 🏙️ = 2 pts · La Ruta 40 (camino más largo, mín. 5) = 2 pts · La Gran Tropilla (3+ gauchos) = 2 pts · Prócer 🎖️ = 1 pt.<br><br>
+  <b>Tu turno:</b> tirá los dados 🎲 — cada región con ese número produce recursos para quien tenga estancias (1) o ciudades (2) en sus esquinas. Después construí, comerciá o comprá cartas, y terminá el turno.<br><br>
+  <b>Costos:</b><br>
+  🛤️ Ruta = 🌳 quebracho + 🥩 carne <i>(¡asado para la peonada!)</i><br>
+  🏡 Estancia = 🌳 + 🥩 + 🌾 + 🐴<br>
+  🏙️ Ciudad = 🌾🌾 + ⛏️⛏️⛏️<br>
+  🃏 Carta Gaucha = 🐴 + 🌾 + ⛏️<br><br>
+  <b>El 7 — La Sequía 🌵:</b> nadie produce; quien tenga más de 7 cartas descarta la mitad; el jugador de turno mueve La Sequía a otra región (que deja de producir) y roba 1 carta a alguien con edificios ahí.<br><br>
+  <b>Cartas Gauchas:</b> 🤠 Gaucho (mueve La Sequía, suma para La Gran Tropilla) · 🚂 Ferrocarril (2 rutas gratis) · 🧺 Cosecha (2 recursos) · 🧉 Monopolio (todos te dan un recurso) · 🎖️ Prócer (+1 pt). Solo 1 por turno y no la que compraste este turno.<br><br>
+  <b>Reglas de colocación:</b> las estancias van en esquinas, siempre a 2+ de distancia de otro edificio, y (después de la fundación) conectadas a tus rutas. Las rutas se conectan a tus construcciones.<br><br>
+  <b>Comercio:</b> con el banco 4:1, o trueque libre con otros jugadores.
+  </div>
+  <div class="mrow"><button class="big" onclick="closeModal()">¡A jugar! 🔥</button></div>`);
+}
+
+/* ---------- Modales genéricos ---------- */
+let modalLocked=false;
+function openModal(html, locked){
+  modalLocked=!!locked;
+  document.getElementById('modalBox').innerHTML=html;
+  document.getElementById('modalOv').style.display='flex';
+}
+function closeModal(){
+  document.getElementById('modalOv').style.display='none';
+  modalLocked=false;
+}
+document.getElementById('modalOv').addEventListener('click',e=>{
+  if(e.target.id==='modalOv'&&!modalLocked) closeModal();
+});
+
+/* ================================================================
+   RENDER
+   ================================================================ */
+const svg=document.getElementById('board');
+function hexPoints(h){
+  let pts='';
+  for(let k=0;k<6;k++){
+    const a=Math.PI/180*(60*k-30);
+    pts+=(h.cx+HEXSZ*Math.cos(a)).toFixed(1)+','+(h.cy+HEXSZ*Math.sin(a)).toFixed(1)+' ';
+  }
+  return pts.trim();
+}
+const PIPS={2:'•',3:'••',4:'•••',5:'••••',6:'•••••',8:'•••••',9:'••••',10:'•••',11:'••',12:'•'};
+function splitName(n){
+  if(n.length<=13) return [n];
+  const w=n.split(' ');
+  let a='',b='';
+  w.forEach(x=>{ if((a+' '+x).trim().length<=13&&!b) a=(a+' '+x).trim(); else b=(b+' '+x).trim(); });
+  return [a,b];
+}
+function renderBoard(){
+  // límites
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  verts.forEach(v=>{minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);});
+  const pad=52;
+  svg.setAttribute('viewBox',`${(minX-pad).toFixed(0)} ${(minY-pad).toFixed(0)} ${(maxX-minX+2*pad).toFixed(0)} ${(maxY-minY+2*pad).toFixed(0)}`);
+
+  let out=`<defs>
+    <radialGradient id="oceanG" cx="70%" cy="30%" r="110%">
+      <stop offset="0%" stop-color="#123650"/><stop offset="60%" stop-color="#0c2438"/><stop offset="100%" stop-color="#081827"/>
+    </radialGradient>
+    <filter id="hexGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect x="${minX-pad}" y="${minY-pad}" width="${maxX-minX+2*pad}" height="${maxY-minY+2*pad}" fill="url(#oceanG)" rx="18"/>
+  <text id="oceanLbl" x="${maxX+8}" y="${(minY+maxY)/2}" transform="rotate(90 ${maxX+18} ${(minY+maxY)/2})" text-anchor="middle">OCÉANO ATLÁNTICO</text>
+  <text id="oceanLbl" x="${minX-30}" y="${(minY+maxY)/2-40}" transform="rotate(-90 ${minX-24} ${(minY+maxY)/2-40})" text-anchor="middle" style="fill:rgba(160,200,230,.13);font-size:13px;font-style:italic;letter-spacing:3px">CORDILLERA DE LOS ANDES</text>`;
+
+  const seqTarget = S && S.mustMoveSeq;
+  // hexágonos
+  hexes.forEach(h=>{
+    const robbed = S && S.robber===h.id;
+    const clickable = seqTarget && !robbed;
+    out+=`<g class="${clickable?'hexTarget':''}" ${clickable?`onclick="boardClickHex(${h.id})"`:''}>
+      <polygon class="hexP ${robbed?'dim':''}" points="${hexPoints(h)}" fill="${RI[h.res].color}" filter="url(#hexGlow)"/>
+      <text class="hexEmoji" x="${h.cx}" y="${h.cy-12}" font-size="21">${RI[h.res].emoji}</text>`;
+    const nm=splitName(h.name);
+    nm.forEach((ln,i)=>{ out+=`<text class="hexName" x="${h.cx}" y="${h.cy+(nm.length>1? 24+i*9 : 28)}">${ln}</text>`; });
+    if(h.num){
+      const hot=h.num===6||h.num===8;
+      out+=`<g class="numTok">
+        <circle cx="${h.cx}" cy="${h.cy+8}" r="12.5" fill="#f4efe2" stroke="#2a2118" stroke-width="1"/>
+        <text x="${h.cx}" y="${h.cy+11.5}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${hot?'#c0392b':'#2a2118'}">${h.num}</text>
+        <text x="${h.cx}" y="${h.cy+17.5}" text-anchor="middle" font-size="5.5" fill="${hot?'#c0392b':'#6b5d49'}">${PIPS[h.num]}</text>
+      </g>`;
+    }
+    if(seqTarget && clickable){
+      out+=`<polygon points="${hexPoints(h)}" fill="rgba(255,255,255,.06)" stroke="#8fd4ff" stroke-width="2" stroke-dasharray="5 4" style="pointer-events:none"/>`;
+    }
+    out+=`</g>`;
+    if(robbed){
+      out+=`<g class="seqTok"><circle cx="${h.cx}" cy="${h.cy-34}" r="13" fill="#20160c" stroke="#e8c15a" stroke-width="1.6" opacity=".95"/>
+      <text x="${h.cx}" y="${h.cy-29}" text-anchor="middle" font-size="14">🌵</text></g>`;
+    }
+  });
+
+  if(S){
+    // rutas
+    edges.forEach(e=>{
+      if(e.road===null) return;
+      const a=verts[e.v1], b=verts[e.v2];
+      const t=0.16, x1=a.x+(b.x-a.x)*t, y1=a.y+(b.y-a.y)*t, x2=b.x+(a.x-b.x)*t, y2=b.y+(a.y-b.y)*t;
+      out+=`<line class="roadOutline" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
+            <line class="roadL" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S.players[e.road].color}"/>`;
+    });
+    // edificios
+    verts.forEach(v=>{
+      if(!v.b) return;
+      const c=S.players[v.b.p].color, x=v.x, y=v.y;
+      if(v.b.t==='estancia'){
+        out+=`<polygon class="bld" points="${x-8},${y+7} ${x-8},${y-2} ${x},${y-9} ${x+8},${y-2} ${x+8},${y+7}"
+          fill="${c}" stroke="#0a1420" stroke-width="1.8"/>`;
+      } else {
+        out+=`<path class="bld" d="M ${x-11},${y+8} L ${x-11},${y-3} L ${x-5},${y-9} L ${x+1},${y-3} L ${x+1},${y-6} L ${x+11},${y-6} L ${x+11},${y+8} Z"
+          fill="${c}" stroke="#0a1420" stroke-width="1.8"/>
+          <circle cx="${x+6}" cy="${y-9}" r="2.4" fill="${c}" stroke="#0a1420" stroke-width="1"/>`;
+      }
+    });
+    // resaltados según el modo
+    let hlV=[], hlE=[];
+    if(S.winner<0){
+      if(S.phase==='setup'){
+        if(S.setupStep==='estancia') hlV=verts.filter(v=>vertexFree(v.id)).map(v=>v.id);
+        else hlE=validRoadEdges(S.cur, S.setupVertex);
+      } else if(S.phase==='main' && !S.mustMoveSeq){
+        if(S.freeRoads>0) hlE=validRoadEdges(S.cur);
+        else if(S.rolled && S.buildMode==='ruta') hlE=validRoadEdges(S.cur);
+        else if(S.rolled && S.buildMode==='estancia') hlV=validSettleVerts(S.cur);
+        else if(S.rolled && S.buildMode==='ciudad') hlV=validCityVerts(S.cur);
+      }
+    }
+    hlE.forEach(eid=>{
+      const a=verts[edges[eid].v1], b=verts[edges[eid].v2];
+      const t=0.2, x1=a.x+(b.x-a.x)*t, y1=a.y+(b.y-a.y)*t, x2=b.x+(a.x-b.x)*t, y2=b.y+(a.y-b.y)*t;
+      out+=`<line class="ehl" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" onclick="boardClickEdge(${eid})"/>`;
+    });
+    hlV.forEach(vid=>{
+      out+=`<circle class="vhl" cx="${verts[vid].x}" cy="${verts[vid].y}" r="9.5" onclick="boardClickVertex(${vid})"/>`;
+    });
+  }
+  svg.innerHTML=out;
+}
+
+/* ---------- Panel lateral ---------- */
+function bannerText(){
+  if(!S) return '';
+  if(S.winner>=0) return `🏆 ¡Ganó <b>${S.players[S.winner].name}</b>! Tocá "Nueva partida" para jugar otra.`;
+  const p=cp();
+  if(p.isBot) return `🤖 <b>${p.name}</b> está jugando su turno…`;
+  if(S.phase==='setup'){
+    const second=(S.setupCount||0)>=S.players.length;
+    return S.setupStep==='estancia'
+      ? `🏗️ <b>Fundación:</b> ${p.name}, tocá una esquina del mapa para tu ${second?'2ª':'1ª'} estancia (gratis).${second?' Cobrás los recursos vecinos.':''}`
+      : `🛤️ Ahora tocá un borde pegado a esa estancia para tu ruta (gratis).`;
+  }
+  if(S.mustMoveSeq) return `🌵 <b>La Sequía:</b> tocá una región del mapa para mandarla ahí.`;
+  if(S.freeRoads>0) return `🚂 Ferrocarril: te quedan <b>${S.freeRoads}</b> rutas gratis. Tocá los bordes resaltados.`;
+  if(!S.rolled) return `🎲 Tirá los dados para empezar tu turno.${p.dev.some(c=>c.t==='gaucho')?' (Podés jugar un Gaucho antes de tirar).':''}`;
+  if(S.buildMode==='ruta') return `🛤️ Tocá un borde resaltado para la ruta (o tocá el botón de nuevo para cancelar).`;
+  if(S.buildMode==='estancia') return `🏡 Tocá una esquina resaltada para la estancia.`;
+  if(S.buildMode==='ciudad') return `🏙️ Tocá una de tus estancias para elevarla a ciudad.`;
+  return `⚒️ Construí, comerciá, comprá cartas… y cuando quieras, terminá el turno.`;
+}
+function renderSide(){
+  if(!S) return;
+  const p=cp();
+  document.getElementById('turnDot').style.background=p.color;
+  document.getElementById('turnDot').style.color=p.color;
+  document.getElementById('turnName').textContent=p.name;
+  document.getElementById('turnPts').textContent='★ '+playerPoints(S.cur,true)+' pts';
+  const bn=document.getElementById('banner');
+  bn.innerHTML=bannerText();
+  bn.className=S.mustMoveSeq?'warn':'';
+  bn.id='banner';
+  document.getElementById('diceSum').textContent = S.dice[0]? '= '+(S.dice[0]+S.dice[1]) : '';
+  document.getElementById('rollBtn').disabled = S.phase!=='main'||S.rolled||S.mustMoveSeq||S.winner>=0||p.isBot;
+  const noPendingRoads = S.freeRoads===0 || validRoadEdges(S.cur).length===0;
+  document.getElementById('endBtn').disabled = S.phase!=='main'||!S.rolled||S.mustMoveSeq||!noPendingRoads||S.winner>=0||p.isBot;
+
+  // mano
+  const hr=document.getElementById('handRes');
+  hr.innerHTML=RES.map(r=>`<div class="resChip" style="--rc:${RI[r].color}">
+    <div class="e">${RI[r].emoji}</div><div class="n">${p.res[r]}</div><div class="l">${RI[r].name}</div></div>`).join('');
+  // cartas de desarrollo
+  const dl=document.getElementById('devList');
+  const items=[];
+  p.dev.forEach((c,i)=>{
+    const inf=DEVINFO[c.t];
+    const playable = c.t!=='procer' && !S.devPlayed && S.phase==='main' && !S.mustMoveSeq && S.winner<0 && (c.t==='gaucho'||S.rolled) && !p.isBot;
+    items.push(`<div class="devItem"><span style="font-size:19px">${inf.e}</span>
+      <div><div class="nm">${c.t==='procer'?c.n:inf.n}</div><div class="ds">${inf.d}</div></div>
+      ${c.t==='procer'?'<span style="margin-left:auto;font-size:11px;color:var(--gold);font-weight:800">+1 PV</span>':`<button ${playable?'':'disabled'} onclick="playDev(${i})">Jugar</button>`}</div>`);
+  });
+  p.devNew.forEach(c=>{
+    const inf=DEVINFO[c.t];
+    items.push(`<div class="devItem" style="opacity:.65"><span style="font-size:19px">${inf.e}</span>
+      <div><div class="nm">${c.t==='procer'?c.n:inf.n} <span style="font-size:10px;color:var(--dim)">— nueva, jugable el próximo turno</span></div><div class="ds">${inf.d}</div></div>
+      ${c.t==='procer'?'<span style="margin-left:auto;font-size:11px;color:var(--gold);font-weight:800">+1 PV</span>':''}</div>`);
+  });
+  dl.innerHTML=items.join('');
+
+  // construcción
+  const bg=document.getElementById('buildGrid');
+  const canAct = S.phase==='main'&&S.rolled&&!S.mustMoveSeq&&S.winner<0&&!p.isBot;
+  const mk=(mode,icon,label,left)=>{
+    const afford=canPay(p,COSTS[mode==='carta'?'carta':mode]);
+    const limitOk = mode==='carta'? S.deck.length>0 : p.used[mode]<PIECE_LIMIT[mode];
+    const extra = mode==='ciudad' && !validCityVerts(S.cur).length ? false : true;
+    const en = canAct&&afford&&limitOk&&extra;
+    const on = S.buildMode===mode?'active':'';
+    const click = mode==='carta' ? 'buyDev()' : `toggleBuild('${mode}')`;
+    return `<button class="bbtn ${on}" ${en?'':'disabled'} onclick="${click}">
+      <span class="t">${icon} ${label}</span><span class="c">${COSTLBL[mode]} <span style="color:var(--dim)">· quedan ${left}</span></span></button>`;
+  };
+  bg.innerHTML =
+    mk('ruta','🛤️','Ruta', PIECE_LIMIT.ruta-p.used.ruta) +
+    mk('estancia','🏡','Estancia', PIECE_LIMIT.estancia-p.used.estancia) +
+    mk('ciudad','🏙️','Ciudad', PIECE_LIMIT.ciudad-p.used.ciudad) +
+    mk('carta','🃏','Carta Gaucha', S.deck.length);
+  document.getElementById('bankBtn').disabled=!canAct||!RES.some(r=>p.res[r]>=4);
+  document.getElementById('pTradeBtn').disabled=!canAct;
+
+  // jugadores
+  const pl=document.getElementById('playersList');
+  pl.innerHTML=S.players.map((q,i)=>{
+    const pub=playerPoints(i,false);
+    const hid=q.dev.concat(q.devNew).filter(c=>c.t==='procer').length;
+    const badges=[S.longestOwner===i?'🛣️':'',S.armyOwner===i?'🏇':''].join('');
+    return `<div class="pRow ${i===S.cur?'cur':''}">
+      <div class="pDot" style="background:${q.color};color:${q.color}"></div>
+      <div class="pName">${q.isBot?'🤖 ':''}${q.name.replace(' 🤖','')} ${badges}</div>
+      <div class="pStat">🃏${totalRes(q)} · 🤠${q.knights}</div>
+      <div class="pPts">★${pub}${hid&&i===S.cur?`<span style="color:var(--dim);font-size:11px">+${hid}</span>`:hid?'<span style="color:var(--dim);font-size:11px">+?</span>':''}</div>
+    </div>`;
+  }).join('');
+}
+function renderLog(){
+  const el=document.getElementById('log');
+  if(!S){ el.innerHTML=''; return; }
+  el.innerHTML=S.log.map(m=>`<div class="lg">${m}</div>`).join('');
+}
+function renderAll(){ renderBoard(); renderSide(); renderLog(); maybeBot(); }
+
+/* ---------- Init ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S&&S.buildMode){ S.buildMode=null; renderAll(); }
+});
+renderNameGrid();
+buildBoard();
+renderBoard(); // tablero decorativo detrás del lobby
+</script>
+</body>
+</html>
